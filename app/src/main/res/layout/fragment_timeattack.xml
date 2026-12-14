@@ -66,7 +66,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="목표 과제나 과목명 (예: 모의고사 1회차)"
-                app:boxBackgroundMode="outlined"
+                app:boxBackgroundMode="outline"
                 app:boxStrokeColor="@color/accent_indigo"
                 app:hintTextColor="@color/text_secondary">
 
