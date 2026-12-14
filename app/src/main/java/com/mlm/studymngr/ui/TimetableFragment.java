@@ -252,10 +252,13 @@ public class TimetableFragment extends Fragment {
                     MaterialButton chip = new MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
                     chip.setText(s.name);
                     chip.setTextSize(11f);
+                    chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.btn_outline_text));
                     chip.setOnClickListener(v -> etSubject.setText(s.name));
                     chipRow.addView(chip);
                 }
-                MaterialButton btnQuickSubj = new MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonTonalStyle);
+                MaterialButton btnQuickSubj = new MaterialButton(requireContext());
+                btnQuickSubj.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.btn_tonal_bg));
+                btnQuickSubj.setTextColor(ContextCompat.getColor(requireContext(), R.color.btn_tonal_text));
                 btnQuickSubj.setText("+ 과목");
                 btnQuickSubj.setTextSize(11f);
                 btnQuickSubj.setOnClickListener(v -> {
@@ -441,6 +444,3 @@ public class TimetableFragment extends Fragment {
                 btnEdit = v.findViewById(R.id.btn_edit_tt);
                 btnDelete = v.findViewById(R.id.btn_delete_tt);
             }
-        }
-    }
-}
