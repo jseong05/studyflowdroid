@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">StudyMngr</string>
+    <string name="default_web_client_id" translatable="false">REPLACE_WITH_WEB_CLIENT_ID_OR_GOOGLE_SERVICES_JSON</string>
+</resources>
