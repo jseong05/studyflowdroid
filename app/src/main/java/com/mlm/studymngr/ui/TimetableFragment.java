@@ -444,3 +444,6 @@ public class TimetableFragment extends Fragment {
                 btnEdit = v.findViewById(R.id.btn_edit_tt);
                 btnDelete = v.findViewById(R.id.btn_delete_tt);
             }
+}
+    }
+}
