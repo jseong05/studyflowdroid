@@ -7,6 +7,9 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -170,9 +173,18 @@ public class StudyTimerService extends Service {
         g.dailyStudyMs += actualMs;
         dao.saveGameState(g);
 
-        Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-        if (vib != null) {
-            vib.vibrate(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE));
+        SharedPreferences prefs = getSharedPreferences("studymngr_prefs", MODE_PRIVATE);
+        if (prefs.getBoolean("sound_enabled", true)) {
+            try {
+                ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80);
+                tg.startTone(ToneGenerator.TONE_PROP_ACK, 300);
+            } catch (Exception ignored) {}
+        }
+        if (prefs.getBoolean("vibration_enabled", true)) {
+            Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vib != null) {
+                vib.vibrate(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE));
+            }
         }
 
         taRemainingMs = taTargetMinutes * 60000L;
@@ -190,7 +202,7 @@ public class StudyTimerService extends Service {
     private Notification buildNotification() {
         Intent openIntent = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, openIntent, PendingIntent.FLAG_IMMUTABLE);
-        String text = "";
+        String text;
         if (taRunning) {
             long sec = taRemainingMs / 1000;
             text = String.format(Locale.KOREA, "타임어택 남은 시간 %02d:%02d", sec / 60, sec % 60);

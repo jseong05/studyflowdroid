@@ -28,6 +28,7 @@ public class XmlBackupManager {
         List<SubjectEntity> subjects = dao.getAllSubjects();
         GameStateEntity game = dao.getGameState();
         if (game == null) game = new GameStateEntity();
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
 
         XmlSerializer xs = Xml.newSerializer();
         StringWriter writer = new StringWriter();
@@ -61,6 +62,7 @@ public class XmlBackupManager {
         for (TimetableEntity t : timetables) {
             xs.startTag("", "item");
             xs.attribute("", "id", t.id);
+            writeTag(xs, "date", (t.date != null && !t.date.isEmpty()) ? t.date : today);
             writeTag(xs, "timeRange", t.timeRange);
             writeTag(xs, "subjectCode", t.subjectCode);
             writeTag(xs, "details", t.details);
@@ -100,6 +102,7 @@ public class XmlBackupManager {
         dao.clearTimeAttacks();
         dao.clearSubjects();
 
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         GameStateEntity game = new GameStateEntity();
         TimetableEntity curTt = null;
         TimeAttackEntity curTa = null;
@@ -115,6 +118,7 @@ public class XmlBackupManager {
                     curTt = new TimetableEntity();
                     String id = parser.getAttributeValue(null, "id");
                     curTt.id = id != null ? id : ("tt-" + System.currentTimeMillis());
+                    curTt.date = today;
                 } else if ("record".equals(currentTag)) {
                     curTa = new TimeAttackEntity();
                     String id = parser.getAttributeValue(null, "id");
@@ -127,7 +131,8 @@ public class XmlBackupManager {
             } else if (eventType == XmlPullParser.TEXT) {
                 String text = parser.getText();
                 if (curTt != null) {
-                    if ("timeRange".equals(currentTag)) curTt.timeRange = text;
+                    if ("date".equals(currentTag)) curTt.date = text != null ? text.trim() : today;
+                    else if ("timeRange".equals(currentTag)) curTt.timeRange = text;
                     else if ("subjectCode".equals(currentTag)) curTt.subjectCode = text;
                     else if ("details".equals(currentTag)) curTt.details = text;
                     else if ("targetMinutes".equals(currentTag)) curTt.targetMinutes = parseIntSafe(text, 60);

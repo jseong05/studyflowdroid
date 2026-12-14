@@ -13,9 +13,12 @@ import com.mlm.studymngr.model.SubjectEntity;
 import com.mlm.studymngr.model.TimeAttackEntity;
 import com.mlm.studymngr.model.TimetableEntity;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class FirebaseSyncManager {
@@ -87,11 +90,13 @@ public class FirebaseSyncManager {
             return;
         }
 
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         Map<String, Object> payload = new HashMap<>();
         List<Map<String, Object>> ttList = new ArrayList<>();
         for (TimetableEntity t : dao.getAllTimetables()) {
             Map<String, Object> m = new HashMap<>();
             m.put("id", t.id);
+            m.put("date", (t.date != null && !t.date.isEmpty()) ? t.date : today);
             m.put("timeRange", t.timeRange);
             m.put("subjectCode", t.subjectCode);
             m.put("details", t.details);
@@ -195,6 +200,7 @@ public class FirebaseSyncManager {
     @SuppressWarnings("unchecked")
     private static void applySnapshotToRoom(StudyDao dao, Map<String, Object> data) {
         if (data == null) return;
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         Object ttObj = data.get("timetables");
         if (ttObj instanceof List) {
             dao.clearTimetables();
@@ -202,10 +208,11 @@ public class FirebaseSyncManager {
                 if (!(o instanceof Map)) continue;
                 Map<String, Object> m = (Map<String, Object>) o;
                 TimetableEntity t = new TimetableEntity();
-                t.id = String.valueOf(m.get("id"));
-                t.timeRange = String.valueOf(m.get("timeRange"));
-                t.subjectCode = String.valueOf(m.get("subjectCode"));
-                t.details = String.valueOf(m.get("details"));
+                t.id = m.get("id") != null ? String.valueOf(m.get("id")) : ("tt-" + System.currentTimeMillis());
+                t.date = m.get("date") != null ? String.valueOf(m.get("date")) : today;
+                t.timeRange = m.get("timeRange") != null ? String.valueOf(m.get("timeRange")) : "09:00 - 10:30";
+                t.subjectCode = m.get("subjectCode") != null ? String.valueOf(m.get("subjectCode")) : "";
+                t.details = m.get("details") != null ? String.valueOf(m.get("details")) : "";
                 t.targetMinutes = m.get("targetMinutes") instanceof Number ? ((Number) m.get("targetMinutes")).intValue() : 60;
                 t.completed = Boolean.TRUE.equals(m.get("completed"));
                 t.rewarded = Boolean.TRUE.equals(m.get("rewarded"));
@@ -220,9 +227,9 @@ public class FirebaseSyncManager {
                 if (!(o instanceof Map)) continue;
                 Map<String, Object> m = (Map<String, Object>) o;
                 SubjectEntity s = new SubjectEntity();
-                s.id = String.valueOf(m.get("id"));
-                s.name = String.valueOf(m.get("name"));
-                s.colorHex = String.valueOf(m.get("color"));
+                s.id = m.get("id") != null ? String.valueOf(m.get("id")) : ("subj-" + System.currentTimeMillis());
+                s.name = m.get("name") != null ? String.valueOf(m.get("name")) : "";
+                s.colorHex = m.get("color") != null ? String.valueOf(m.get("color")) : "#6366F1";
                 dao.upsertSubject(s);
             }
         }

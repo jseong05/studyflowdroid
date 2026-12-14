@@ -1,6 +1,7 @@
 package com.mlm.studymngr.ui;
 
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -11,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -28,20 +30,30 @@ import com.mlm.studymngr.R;
 import com.mlm.studymngr.data.AppDatabase;
 import com.mlm.studymngr.data.StudyDao;
 import com.mlm.studymngr.model.GameStateEntity;
+import com.mlm.studymngr.model.SubjectEntity;
 import com.mlm.studymngr.model.TimetableEntity;
 import com.mlm.studymngr.service.StudyTimerService;
 import com.mlm.studymngr.sync.FirebaseSyncManager;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 public class TimetableFragment extends Fragment {
 
     private StudyDao dao;
-    private TextView tvSummary;
+    private TextView tvSummary, tvEmpty;
+    private MaterialButton btnDatePick;
     private RecyclerView rvTimetable;
     private TimetableAdapter adapter;
+    private String selectedDate;
+    private final SimpleDateFormat ymdFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private final SimpleDateFormat displayDateFormat = new SimpleDateFormat("yyyy.MM.dd (E)", Locale.KOREA);
+    private static final String[] PALETTE = {"#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EC4899"};
+
     private final Handler uiRefreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable uiRefreshRunnable = new Runnable() {
         @Override
@@ -62,21 +74,37 @@ public class TimetableFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         dao = AppDatabase.getInstance(requireContext()).studyDao();
+        selectedDate = ymdFormat.format(new Date());
+
         tvSummary = view.findViewById(R.id.tv_tt_summary);
+        tvEmpty = view.findViewById(R.id.tv_tt_empty);
+        btnDatePick = view.findViewById(R.id.btn_date_pick);
         rvTimetable = view.findViewById(R.id.rv_timetable);
         rvTimetable.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new TimetableAdapter();
         rvTimetable.setAdapter(adapter);
 
+        view.findViewById(R.id.btn_date_prev).setOnClickListener(v -> shiftDate(-1));
+        view.findViewById(R.id.btn_date_next).setOnClickListener(v -> shiftDate(1));
+        view.findViewById(R.id.btn_date_today).setOnClickListener(v -> {
+            selectedDate = ymdFormat.format(new Date());
+            loadList();
+        });
+        btnDatePick.setOnClickListener(v -> openDatePicker());
+
         view.findViewById(R.id.btn_add_timetable).setOnClickListener(v -> showTimetableDialog(null));
+        view.findViewById(R.id.fab_add_tt).setOnClickListener(v -> showTimetableDialog(null));
+
         view.findViewById(R.id.btn_clear_tt).setOnClickListener(v -> {
             if (adapter.items.isEmpty()) return;
             new AlertDialog.Builder(requireContext())
-                .setTitle("시간표 목록 비우기")
-                .setMessage("모든 시간표 항목을 삭제할까요?")
+                .setTitle("날짜 시간표 비우기")
+                .setMessage(selectedDate + " 날짜의 시간표 항목을 모두 삭제할까요?")
                 .setPositiveButton("모두 삭제", (d, w) -> {
-                    StudyTimerService.activeStopwatchIds.clear();
-                    dao.clearTimetables();
+                    for (TimetableEntity item : adapter.items) {
+                        StudyTimerService.activeStopwatchIds.remove(item.id);
+                        dao.deleteTimetable(item);
+                    }
                     FirebaseSyncManager.pushAutoIfSignedIn(requireContext(), dao);
                     loadList();
                 })
@@ -84,6 +112,43 @@ public class TimetableFragment extends Fragment {
                 .show();
         });
         loadList();
+    }
+
+    private void shiftDate(int deltaDays) {
+        Calendar cal = Calendar.getInstance();
+        try {
+            Date d = ymdFormat.parse(selectedDate);
+            if (d != null) cal.setTime(d);
+        } catch (Exception ignored) {}
+        cal.add(Calendar.DAY_OF_MONTH, deltaDays);
+        selectedDate = ymdFormat.format(cal.getTime());
+        loadList();
+    }
+
+    private void openDatePicker() {
+        Calendar cal = Calendar.getInstance();
+        try {
+            Date d = ymdFormat.parse(selectedDate);
+            if (d != null) cal.setTime(d);
+        } catch (Exception ignored) {}
+        new DatePickerDialog(requireContext(), (dp, y, m, day) -> {
+            cal.set(y, m, day);
+            selectedDate = ymdFormat.format(cal.getTime());
+            loadList();
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void updateDateHeader() {
+        String today = ymdFormat.format(new Date());
+        String label = selectedDate;
+        try {
+            Date d = ymdFormat.parse(selectedDate);
+            if (d != null) label = displayDateFormat.format(d);
+        } catch (Exception ignored) {}
+        if (today.equals(selectedDate)) {
+            label += " · 오늘";
+        }
+        btnDatePick.setText(label);
     }
 
     @Override
@@ -101,11 +166,22 @@ public class TimetableFragment extends Fragment {
 
     private void loadList() {
         if (dao == null) return;
-        List<TimetableEntity> list = dao.getAllTimetables();
-        adapter.setItems(list);
+        updateDateHeader();
+        String today = ymdFormat.format(new Date());
+        List<TimetableEntity> all = dao.getAllTimetables();
+        List<TimetableEntity> filtered = new ArrayList<>();
         int done = 0;
-        for (TimetableEntity t : list) if (t.completed) done++;
-        tvSummary.setText(String.format(Locale.KOREA, "오늘의 시간표 (%d / %d 완료)", done, list.size()));
+        for (TimetableEntity t : all) {
+            String itemDate = (t.date != null && !t.date.isEmpty()) ? t.date : today;
+            if (selectedDate.equals(itemDate)) {
+                filtered.add(t);
+                if (t.completed) done++;
+            }
+        }
+        adapter.setItems(filtered);
+        tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        String prefix = today.equals(selectedDate) ? "오늘의 시간표" : (selectedDate + " 시간표");
+        tvSummary.setText(String.format(Locale.KOREA, "%s (%d / %d 완료)", prefix, done, filtered.size()));
     }
 
     private void showTimetableDialog(@Nullable TimetableEntity existing) {
@@ -125,14 +201,22 @@ public class TimetableFragment extends Fragment {
             } catch (Exception ignored) {}
         }
 
+        LinearLayout timeRow = new LinearLayout(requireContext());
+        timeRow.setOrientation(LinearLayout.HORIZONTAL);
         MaterialButton btnStartPick = new MaterialButton(requireContext());
+        btnStartPick.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         MaterialButton btnEndPick = new MaterialButton(requireContext());
+        btnEndPick.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        timeRow.addView(btnStartPick);
+        timeRow.addView(btnEndPick);
+
         EditText etTargetMin = new EditText(requireContext());
         etTargetMin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etTargetMin.setHint("목표 학습 시간 (분)");
 
         Runnable syncTimeText = () -> {
-            btnStartPick.setText(String.format(Locale.US, "시작: %02d:%02d", startHM[0], startHM[1]));
-            btnEndPick.setText(String.format(Locale.US, "종료: %02d:%02d", endHM[0], endHM[1]));
+            btnStartPick.setText(String.format(Locale.US, "시작 %02d:%02d", startHM[0], startHM[1]));
+            btnEndPick.setText(String.format(Locale.US, "종료 %02d:%02d", endHM[0], endHM[1]));
             int diff = (endHM[0] * 60 + endHM[1]) - (startHM[0] * 60 + startHM[1]);
             if (diff <= 0) diff += 24 * 60;
             etTargetMin.setText(String.valueOf(diff));
@@ -154,18 +238,64 @@ public class TimetableFragment extends Fragment {
         etSubject.setHint("과목명 / 코드 (예: [CS101] 알고리즘)");
         if (existing != null) etSubject.setText(existing.subjectCode);
 
+        HorizontalScrollView hsvChips = new HorizontalScrollView(requireContext());
+        LinearLayout chipRow = new LinearLayout(requireContext());
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setPadding(0, 8, 0, 8);
+        hsvChips.addView(chipRow);
+
+        Runnable renderChips = new Runnable() {
+            @Override
+            public void run() {
+                chipRow.removeAllViews();
+                for (SubjectEntity s : dao.getAllSubjects()) {
+                    MaterialButton chip = new MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                    chip.setText(s.name);
+                    chip.setTextSize(11f);
+                    chip.setOnClickListener(v -> etSubject.setText(s.name));
+                    chipRow.addView(chip);
+                }
+                MaterialButton btnQuickSubj = new MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonTonalStyle);
+                btnQuickSubj.setText("+ 과목");
+                btnQuickSubj.setTextSize(11f);
+                btnQuickSubj.setOnClickListener(v -> {
+                    EditText etNew = new EditText(requireContext());
+                    etNew.setHint("새 과목명");
+                    new AlertDialog.Builder(requireContext())
+                        .setTitle("빠른 과목 추가")
+                        .setView(etNew)
+                        .setPositiveButton("추가", (d, w) -> {
+                            String nm = etNew.getText().toString().trim();
+                            if (nm.isEmpty()) return;
+                            SubjectEntity ns = new SubjectEntity();
+                            ns.id = "subj-" + System.currentTimeMillis();
+                            ns.name = nm;
+                            ns.colorHex = PALETTE[Math.abs(nm.hashCode()) % PALETTE.length];
+                            dao.upsertSubject(ns);
+                            etSubject.setText(nm);
+                            FirebaseSyncManager.pushAutoIfSignedIn(requireContext(), dao);
+                            this.run();
+                        })
+                        .setNegativeButton("취소", null)
+                        .show();
+                });
+                chipRow.addView(btnQuickSubj);
+            }
+        };
+        renderChips.run();
+
         EditText etDetails = new EditText(requireContext());
         etDetails.setHint("상세 내용");
         if (existing != null) etDetails.setText(existing.details);
 
-        layout.addView(btnStartPick);
-        layout.addView(btnEndPick);
+        layout.addView(timeRow);
+        layout.addView(hsvChips);
         layout.addView(etSubject);
         layout.addView(etDetails);
         layout.addView(etTargetMin);
 
         new AlertDialog.Builder(requireContext())
-            .setTitle(existing == null ? "새 시간표 등록" : "시간표 수정")
+            .setTitle(existing == null ? ("새 시간표 등록 (" + selectedDate + ")") : "시간표 수정")
             .setView(layout)
             .setPositiveButton("저장", (d, w) -> {
                 String subj = etSubject.getText().toString().trim();
@@ -185,6 +315,9 @@ public class TimetableFragment extends Fragment {
                             existing.subjectCode = subj;
                             existing.details = det;
                             existing.targetMinutes = finalTarget;
+                            if (existing.date == null || existing.date.isEmpty()) {
+                                existing.date = selectedDate;
+                            }
                             dao.updateTimetable(existing);
                             FirebaseSyncManager.pushAutoIfSignedIn(requireContext(), dao);
                             loadList();
@@ -194,6 +327,7 @@ public class TimetableFragment extends Fragment {
                 } else {
                     TimetableEntity item = new TimetableEntity();
                     item.id = "tt-" + System.currentTimeMillis();
+                    item.date = selectedDate;
                     item.timeRange = range;
                     item.subjectCode = subj;
                     item.details = det;

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -24,6 +25,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -31,6 +33,8 @@ import com.google.firebase.auth.GoogleAuthProvider;
 import com.mlm.studymngr.R;
 import com.mlm.studymngr.data.AppDatabase;
 import com.mlm.studymngr.data.StudyDao;
+import com.mlm.studymngr.model.GameStateEntity;
+import com.mlm.studymngr.service.StudyTimerService;
 import com.mlm.studymngr.sync.FirebaseSyncManager;
 import com.mlm.studymngr.util.XmlBackupManager;
 
@@ -98,9 +102,18 @@ public class SettingsFragment extends Fragment {
         tvAuthStatus = view.findViewById(R.id.tv_auth_status);
         updateAuthStatus();
 
+        SharedPreferences prefs = requireContext().getSharedPreferences("studymngr_prefs", Context.MODE_PRIVATE);
+
         view.findViewById(R.id.btn_theme_dark).setOnClickListener(v -> setThemeMode(AppCompatDelegate.MODE_NIGHT_YES));
         view.findViewById(R.id.btn_theme_light).setOnClickListener(v -> setThemeMode(AppCompatDelegate.MODE_NIGHT_NO));
         view.findViewById(R.id.btn_theme_auto).setOnClickListener(v -> setThemeMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM));
+
+        MaterialSwitch switchSound = view.findViewById(R.id.switch_sound);
+        MaterialSwitch switchVibration = view.findViewById(R.id.switch_vibration);
+        switchSound.setChecked(prefs.getBoolean("sound_enabled", true));
+        switchVibration.setChecked(prefs.getBoolean("vibration_enabled", true));
+        switchSound.setOnCheckedChangeListener((b, checked) -> prefs.edit().putBoolean("sound_enabled", checked).apply());
+        switchVibration.setOnCheckedChangeListener((b, checked) -> prefs.edit().putBoolean("vibration_enabled", checked).apply());
 
         view.findViewById(R.id.btn_google_signin).setOnClickListener(v -> startGoogleSignIn());
 
@@ -150,6 +163,22 @@ public class SettingsFragment extends Fragment {
 
         view.findViewById(R.id.btn_xml_import).setOnClickListener(v ->
             importXmlLauncher.launch(new String[]{"text/xml", "application/xml", "*/*"}));
+
+        view.findViewById(R.id.btn_reset_all_data).setOnClickListener(v -> new AlertDialog.Builder(requireContext())
+            .setTitle("로컬 데이터 초기화")
+            .setMessage("시간표, 타임어택 기록, 과목, 레벨 데이터를 모두 초기화할까요? (되돌릴 수 없습니다)")
+            .setPositiveButton("모두 초기화", (d, w) -> {
+                StudyTimerService.activeStopwatchIds.clear();
+                StudyTimerService.taRunning = false;
+                dao.clearTimetables();
+                dao.clearTimeAttacks();
+                dao.clearSubjects();
+                dao.saveGameState(new GameStateEntity());
+                FirebaseSyncManager.pushAutoIfSignedIn(requireContext(), dao);
+                Toast.makeText(requireContext(), "모든 로컬 데이터가 초기화되었습니다.", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("취소", null)
+            .show());
     }
 
     private void setThemeMode(int mode) {

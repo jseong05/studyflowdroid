@@ -1,7 +1,24 @@
 <resources>
     <style name="Theme.StudyMngr" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#6366F1</item>
-        <item name="colorSecondary">#06B6D4</item>
-        <item name="colorTertiary">#10B981</item>
+        <item name="colorPrimary">@color/btn_primary_bg</item>
+        <item name="colorOnPrimary">@color/btn_primary_text</item>
+        <item name="colorPrimaryContainer">@color/btn_tonal_bg</item>
+        <item name="colorOnPrimaryContainer">@color/btn_tonal_text</item>
+        <item name="colorSecondary">@color/accent_cyan</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/btn_tonal_bg</item>
+        <item name="colorOnSecondaryContainer">@color/btn_tonal_text</item>
+        <item name="colorTertiary">@color/accent_emerald</item>
+        <item name="colorSurface">@color/bg_glass_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/bg_glass_elevated</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/btn_outline_stroke</item>
+        <item name="android:colorBackground">@color/bg_canvas</item>
+        <item name="android:windowBackground">@color/bg_canvas</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:statusBarColor">@color/bg_canvas</item>
+        <item name="android:navigationBarColor">@color/bg_nav</item>
     </style>
 </resources>

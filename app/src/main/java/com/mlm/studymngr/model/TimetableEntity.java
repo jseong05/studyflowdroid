@@ -9,6 +9,7 @@ public class TimetableEntity {
     @PrimaryKey
     @NonNull
     public String id = "";
+    public String date = "";
     public String timeRange = "09:00 - 10:30";
     public String subjectCode = "";
     public String details = "";

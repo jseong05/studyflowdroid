@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light Mode: Liquid Glass Cool Slate -->
+    <color name="bg_canvas">#EEF2F9</color>
+    <color name="bg_glass_card">#E6FFFFFF</color>
+    <color name="bg_glass_elevated">#F5FFFFFF</color>
+    <color name="bg_nav">#F2FFFFFF</color>
+    <color name="border_glass">#CBD5E1</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+
+    <color name="accent_indigo">#4F46E5</color>
+    <color name="accent_cyan">#0891B2</color>
+    <color name="accent_emerald">#059669</color>
+    <color name="accent_rose">#E11D48</color>
+
+    <color name="btn_primary_bg">#4F46E5</color>
+    <color name="btn_primary_text">#FFFFFF</color>
+    <color name="btn_tonal_bg">#E0E7FF</color>
+    <color name="btn_tonal_text">#312E81</color>
+    <color name="btn_outline_stroke">#94A3B8</color>
+    <color name="btn_outline_text">#1E293B</color>
+    <color name="progress_track">#CBD5E1</color>
+</resources>

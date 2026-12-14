@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Mode: Liquid Glass Deep Navy -->
+    <color name="bg_canvas">#070B14</color>
+    <color name="bg_glass_card">#CC111827</color>
+    <color name="bg_glass_elevated">#E61E293B</color>
+    <color name="bg_nav">#EB0B1120</color>
+    <color name="border_glass">#334155</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+
+    <color name="accent_indigo">#818CF8</color>
+    <color name="accent_cyan">#22D3EE</color>
+    <color name="accent_emerald">#34D399</color>
+    <color name="accent_rose">#FB7185</color>
+
+    <color name="btn_primary_bg">#6366F1</color>
+    <color name="btn_primary_text">#FFFFFF</color>
+    <color name="btn_tonal_bg">#1E293B</color>
+    <color name="btn_tonal_text">#E2E8F0</color>
+    <color name="btn_outline_stroke">#475569</color>
+    <color name="btn_outline_text">#E2E8F0</color>
+    <color name="progress_track">#1E293B</color>
+</resources>
